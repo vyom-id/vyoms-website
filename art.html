@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vyom's Art Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 95%;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 30px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .art-studio {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .tools {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: transform 0.2s;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .tool-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .color-picker {
+            width: 80px;
+            height: 50px;
+            border: 3px solid white;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .size-slider {
+            width: 150px;
+            height: 50px;
+        }
+
+        #canvas {
+            background: white;
+            border-radius: 15px;
+            cursor: crosshair;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            display: block;
+            margin: 0 auto;
+            touch-action: none;
+        }
+
+        .clear-btn {
+            background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .clear-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .save-btn {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 20px 10px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .info-text {
+            color: white;
+            margin: 15px 0;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Vyom's Art Studio</h1>
+        <a href="index.html" class="back-btn">← Back to Home</a>
+        
+        <div class="art-studio">
+            <p class="info-text">✨ Draw anything you want! ✨</p>
+            
+            <div class="tools">
+                <label style="color: white; font-weight: bold;">
+                    Color: 
+                    <input type="color" id="colorPicker" class="color-picker" value="#000000">
+                </label>
+                
+                <label style="color: white; font-weight: bold;">
+                    Brush Size: 
+                    <input type="range" id="brushSize" class="size-slider" min="1" max="50" value="5">
+                    <span id="sizeDisplay" style="color: white;">5</span>
+                </label>
+                
+                <button class="tool-btn" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;" onclick="setEraser()">🧹 Eraser</button>
+                <button class="tool-btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;" onclick="setPen()">✏️ Pen</button>
+            </div>
+            
+            <canvas id="canvas"></canvas>
+            
+            <div>
+                <button class="clear-btn" onclick="clearCanvas()">🗑️ Clear Canvas</button>
+                <button class="save-btn" onclick="saveDrawing()">💾 Save Drawing</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const colorPicker = document.getElementById('colorPicker');
+        const brushSize = document.getElementById('brushSize');
+        const sizeDisplay = document.getElementById('sizeDisplay');
+
+        // Set canvas size
+        canvas.width = Math.min(window.innerWidth * 0.85, 1000);
+        canvas.height = Math.min(window.innerHeight * 0.6, 600);
+
+        let drawing = false;
+        let currentColor = '#000000';
+        let currentSize = 5;
+        let isEraser = false;
+
+        // Update brush size display
+        brushSize.addEventListener('input', (e) => {
+            currentSize = e.target.value;
+            sizeDisplay.textContent = currentSize;
+        });
+
+        // Update color
+        colorPicker.addEventListener('change', (e) => {
+            currentColor = e.target.value;
+            isEraser = false;
+        });
+
+        function setEraser() {
+            isEraser = true;
+        }
+
+        function setPen() {
+            isEraser = false;
+        }
+
+        function startDrawing(e) {
+            drawing = true;
+            draw(e);
+        }
+
+        function stopDrawing() {
+            drawing = false;
+            ctx.beginPath();
+        }
+
+        function draw(e) {
+            if (!drawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX || e.touches[0].clientX) - rect.left;
+            const y = (e.clientY || e.touches[0].clientY) - rect.top;
+
+            ctx.lineWidth = currentSize;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = isEraser ? 'white' : currentColor;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        // Mouse events
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        // Touch events for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startDrawing(e);
+        });
+        canvas.addEventListener('touchend', stopDrawing);
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            draw(e);
+        });
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function saveDrawing() {
+            const link = document.createElement('a');
+            link.download = 'vyom-artwork.png';
+            link.href = canvas.toDataURL();
+            link.click();
+            alert('🎉 Your artwork has been saved!');
+        }
+    </script>
+</body>
+</html>

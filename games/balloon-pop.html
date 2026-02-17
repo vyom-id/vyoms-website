@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balloon Pop Shooter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.6em;
+            margin-bottom: 15px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            text-decoration: none;
+            padding: 12px 26px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 25px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .game-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .score, .timer {
+            font-size: 1.3em;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        .shooting-arena {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            border-radius: 15px;
+            margin: 20px 0;
+            overflow: hidden;
+            cursor: crosshair;
+        }
+
+        .balloon {
+            position: absolute;
+            font-size: 3em;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            animation: floatUp 4s linear;
+        }
+
+        .balloon:hover {
+            transform: scale(1.2);
+        }
+
+        @keyframes floatUp {
+            from {
+                bottom: -60px;
+            }
+            to {
+                bottom: 100%;
+            }
+        }
+
+        .pop-effect {
+            position: absolute;
+            font-size: 2em;
+            animation: popBurst 0.5s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes popBurst {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .start-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+        }
+
+        .start-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .shooting-arena {
+                height: 280px;
+            }
+
+            .balloon {
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎈 Balloon Pop Shooter</h1>
+        <a href="index.html" class="back-btn">← Back to Games</a>
+        <div class="game-box">
+            <p class="score">Score: <span id="balloonScore">0</span></p>
+            <p class="timer">Time: <span id="balloonTimer">30</span>s</p>
+            <div class="shooting-arena" id="shootingArena">
+                <div style="text-align: center; padding-top: 150px; color: #666; font-size: 1.2em;">
+                    Click START to begin!
+                </div>
+            </div>
+            <button id="balloonStartButton" class="start-button">Start Shooting</button>
+        </div>
+    </div>
+
+    <script>
+        let balloonScore = 0;
+        let balloonTimeLeft = 30;
+        let balloonGameActive = false;
+        let balloonTimerInterval;
+        let balloonSpawnInterval;
+
+        const shootingArena = document.getElementById('shootingArena');
+        const balloonScoreDisplay = document.getElementById('balloonScore');
+        const balloonTimerDisplay = document.getElementById('balloonTimer');
+        const balloonStartButton = document.getElementById('balloonStartButton');
+
+        balloonStartButton.addEventListener('click', startBalloonGame);
+
+        function startBalloonGame() {
+            balloonScore = 0;
+            balloonTimeLeft = 30;
+            balloonGameActive = true;
+            balloonScoreDisplay.textContent = balloonScore;
+            balloonTimerDisplay.textContent = balloonTimeLeft;
+            balloonStartButton.disabled = true;
+            balloonStartButton.textContent = 'Game Running...';
+            shootingArena.innerHTML = '';
+
+            balloonTimerInterval = setInterval(() => {
+                balloonTimeLeft--;
+                balloonTimerDisplay.textContent = balloonTimeLeft;
+
+                if (balloonTimeLeft <= 0) {
+                    endBalloonGame();
+                }
+            }, 1000);
+
+            balloonSpawnInterval = setInterval(() => {
+                if (balloonGameActive) {
+                    spawnBalloon();
+                }
+            }, 800);
+        }
+
+        function spawnBalloon() {
+            const balloon = document.createElement('div');
+            balloon.className = 'balloon';
+            balloon.textContent = '🎈';
+            balloon.style.left = Math.random() * (shootingArena.offsetWidth - 60) + 'px';
+            balloon.style.filter = `hue-rotate(${Math.random() * 360}deg)`;
+
+            balloon.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (balloonGameActive) {
+                    popBalloon(this);
+                }
+            });
+
+            shootingArena.appendChild(balloon);
+
+            setTimeout(() => {
+                if (balloon.parentElement) {
+                    balloon.remove();
+                }
+            }, 4000);
+        }
+
+        function popBalloon(balloon) {
+            balloonScore++;
+            balloonScoreDisplay.textContent = balloonScore;
+
+            const popEffect = document.createElement('div');
+            popEffect.className = 'pop-effect';
+            popEffect.textContent = '💥';
+            popEffect.style.left = balloon.style.left;
+            popEffect.style.bottom = balloon.getBoundingClientRect().bottom - shootingArena.getBoundingClientRect().top + 'px';
+
+            shootingArena.appendChild(popEffect);
+            balloon.remove();
+
+            balloon.style.transform = 'scale(0)';
+
+            setTimeout(() => {
+                popEffect.remove();
+            }, 500);
+        }
+
+        function endBalloonGame() {
+            clearInterval(balloonTimerInterval);
+            clearInterval(balloonSpawnInterval);
+            balloonGameActive = false;
+            balloonStartButton.disabled = false;
+            balloonStartButton.textContent = 'Play Again';
+            shootingArena.innerHTML = '<div style="text-align: center; padding-top: 150px; color: #666; font-size: 1.2em;">Click START to begin!</div>';
+
+            let message = '';
+            if (balloonScore >= 30) {
+                message = '🌟 AMAZING! You\'re a balloon popping champion!';
+            } else if (balloonScore >= 20) {
+                message = '🎉 Great job! Super shooter!';
+            } else if (balloonScore >= 10) {
+                message = '👍 Good work! Keep practicing!';
+            } else {
+                message = '🎈 Nice try! Play again!';
+            }
+
+            alert(`Time's Up! 🎈\nYou popped ${balloonScore} balloons!\n\n${message}`);
+        }
+    </script>
+</body>
+</html>

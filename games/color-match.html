@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Match Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #38bfa0;
+            font-size: 2.6em;
+            margin-bottom: 15px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            padding: 12px 26px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 25px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .game-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .timer, .score {
+            font-size: 1.3em;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        .color-display {
+            width: 160px;
+            height: 160px;
+            border-radius: 20px;
+            margin: 0 auto 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .color-choices {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .color-choice {
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .start-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+        }
+
+        .start-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Color Match Game</h1>
+        <a href="index.html" class="back-btn">← Back to Games</a>
+        <div class="game-box">
+            <p class="score">Score: <span id="colorScore">0</span></p>
+            <p class="timer">Time: <span id="colorTimer">30</span>s</p>
+            <div class="color-display" id="colorDisplay"></div>
+            <div class="color-choices">
+                <button class="color-choice" data-color="red" style="background: red;"></button>
+                <button class="color-choice" data-color="blue" style="background: blue;"></button>
+                <button class="color-choice" data-color="green" style="background: green;"></button>
+                <button class="color-choice" data-color="yellow" style="background: yellow;"></button>
+                <button class="color-choice" data-color="purple" style="background: purple;"></button>
+                <button class="color-choice" data-color="orange" style="background: orange;"></button>
+            </div>
+            <button id="colorStartButton" class="start-button">Start Color Game</button>
+        </div>
+    </div>
+
+    <script>
+        const colors = ['red', 'blue', 'green', 'yellow', 'purple', 'orange'];
+        let currentColor = '';
+        let colorScore = 0;
+        let colorTimeLeft = 30;
+        let colorGameActive = false;
+        let colorTimerInterval;
+
+        const colorDisplay = document.getElementById('colorDisplay');
+        const colorScoreDisplay = document.getElementById('colorScore');
+        const colorTimerDisplay = document.getElementById('colorTimer');
+        const colorStartButton = document.getElementById('colorStartButton');
+        const colorChoices = document.querySelectorAll('.color-choice');
+
+        colorStartButton.addEventListener('click', startColorGame);
+        colorChoices.forEach(btn => btn.addEventListener('click', checkColor));
+
+        function startColorGame() {
+            colorScore = 0;
+            colorTimeLeft = 30;
+            colorGameActive = true;
+            colorScoreDisplay.textContent = colorScore;
+            colorTimerDisplay.textContent = colorTimeLeft;
+            colorStartButton.disabled = true;
+            colorStartButton.textContent = 'Game Running...';
+
+            showNewColor();
+
+            colorTimerInterval = setInterval(() => {
+                colorTimeLeft--;
+                colorTimerDisplay.textContent = colorTimeLeft;
+
+                if (colorTimeLeft <= 0) {
+                    endColorGame();
+                }
+            }, 1000);
+        }
+
+        function showNewColor() {
+            currentColor = colors[Math.floor(Math.random() * colors.length)];
+            colorDisplay.style.background = currentColor;
+        }
+
+        function checkColor(e) {
+            if (!colorGameActive) return;
+
+            const selectedColor = e.target.dataset.color;
+            if (selectedColor === currentColor) {
+                colorScore++;
+                colorScoreDisplay.textContent = colorScore;
+                showNewColor();
+            }
+        }
+
+        function endColorGame() {
+            clearInterval(colorTimerInterval);
+            colorGameActive = false;
+            colorStartButton.disabled = false;
+            colorStartButton.textContent = 'Play Again';
+            alert(`Time's Up! 🎨\nYou matched ${colorScore} colors!`);
+        }
+    </script>
+</body>
+</html>

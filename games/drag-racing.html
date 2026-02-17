@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drag Racing</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+            min-height: 100vh; padding: 20px 10px;
+        }
+        .container {
+            background: white; border-radius: 30px; padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center;
+            max-width: 900px; width: 100%; margin: 0 auto;
+        }
+        h1 { color: #d63031; font-size: 2.6em; margin-bottom: 15px; }
+        .back-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white; text-decoration: none; padding: 12px 26px;
+            border-radius: 50px; display: inline-block; margin-bottom: 25px;
+            font-weight: bold; transition: transform 0.3s ease;
+        }
+        .back-btn:hover { transform: translateY(-3px); }
+        .game-box {
+            background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+            border-radius: 20px; padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); color: white;
+        }
+        .stats { display: flex; justify-content: center; gap: 25px; flex-wrap: wrap; margin-bottom: 15px; }
+        .stat { font-size: 1.2em; font-weight: bold; }
+        .stat span { color: #fdcb6e; }
+        canvas { display: block; margin: 0 auto; border-radius: 10px; background: #333; cursor: pointer; }
+        .controls-info { margin-top: 15px; font-size: 0.95em; color: #ccc; }
+        .controls-info kbd { background: #555; padding: 3px 8px; border-radius: 5px; border: 1px solid #777; }
+        .start-button {
+            background: linear-gradient(135deg, #d63031 0%, #e17055 100%);
+            color: white; border: none; padding: 15px 40px; font-size: 1.2em;
+            border-radius: 50px; cursor: pointer; font-weight: bold; margin-top: 15px;
+            transition: all 0.3s ease; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .start-button:hover:not(:disabled) { transform: translateY(-3px); }
+        .start-button:disabled { opacity: 0.6; cursor: not-allowed; }
+        @media (max-width: 500px) { .container { padding: 20px; } h1 { font-size: 2em; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏁 Drag Racing</h1>
+        <a href="index.html" class="back-btn">← Back to Games</a>
+        <div class="game-box">
+            <div class="stats">
+                <div class="stat">Wins: <span id="wins">0</span></div>
+                <div class="stat">Races: <span id="races">0</span></div>
+                <div class="stat">Best Time: <span id="best">--</span></div>
+            </div>
+            <canvas id="gameCanvas" width="600" height="350"></canvas>
+            <div class="controls-info">
+                Tap / Click / Press <kbd>Space</kbd> to shift gears at the right moment!
+            </div>
+            <button class="start-button" id="startBtn">🏁 Start Race</button>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const winsEl = document.getElementById('wins');
+        const racesEl = document.getElementById('races');
+        const bestEl = document.getElementById('best');
+        const startBtn = document.getElementById('startBtn');
+
+        function resizeCanvas() {
+            const maxW = Math.min(600, window.innerWidth - 80);
+            canvas.width = maxW;
+            canvas.height = maxW * 0.58;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let wins = 0, totalRaces = 0, bestTime = Infinity;
+        const saved = localStorage.getItem('dragRacingBest');
+        if (saved) { bestTime = parseFloat(saved); bestEl.textContent = bestTime.toFixed(2) + 's'; }
+
+        // Game phases: idle, countdown, racing, finished
+        let phase = 'idle';
+        let countdownVal = 0, countdownTimer = null;
+        let raceStartTime = 0, raceTime = 0;
+        let animId, frameCount = 0;
+
+        // Cars
+        const playerCar = { x: 0, y: 0, speed: 0, gear: 0, rpm: 0, progress: 0 };
+        const cpuCar = { x: 0, y: 0, speed: 0, gear: 0, rpm: 0, progress: 0 };
+        const maxGears = 5;
+        const trackLength = 1.0; // normalized
+
+        // RPM gauge
+        const greenZoneStart = 0.6;
+        const greenZoneEnd = 0.85;
+        const redZone = 0.92;
+
+        function laneY(lane) { return canvas.height * (0.35 + lane * 0.3); }
+        function carW() { return canvas.width * 0.1; }
+        function carH() { return carW() * 0.5; }
+
+        function resetCars() {
+            playerCar.x = canvas.width * 0.08;
+            playerCar.y = laneY(0);
+            playerCar.speed = 0; playerCar.gear = 0; playerCar.rpm = 0; playerCar.progress = 0;
+            cpuCar.x = canvas.width * 0.08;
+            cpuCar.y = laneY(1);
+            cpuCar.speed = 0; cpuCar.gear = 0; cpuCar.rpm = 0; cpuCar.progress = 0;
+        }
+
+        function startCountdown() {
+            phase = 'countdown';
+            countdownVal = 3;
+            resetCars();
+            startBtn.disabled = true;
+            startBtn.textContent = '🏁 Get Ready...';
+
+            countdownTimer = setInterval(() => {
+                countdownVal--;
+                if (countdownVal <= 0) {
+                    clearInterval(countdownTimer);
+                    phase = 'racing';
+                    raceStartTime = performance.now();
+                    startBtn.textContent = '🏁 SHIFT!';
+                }
+            }, 1000);
+            loop();
+        }
+
+        // Shift gear
+        function shiftGear() {
+            if (phase !== 'racing') return;
+            if (playerCar.gear >= maxGears) return;
+
+            // Perfect shift bonus: rpm in green zone
+            let shiftBonus = 0;
+            if (playerCar.rpm >= greenZoneStart && playerCar.rpm <= greenZoneEnd) {
+                shiftBonus = 0.015; // perfect shift
+            } else if (playerCar.rpm >= redZone) {
+                shiftBonus = -0.005; // over-revved penalty
+            }
+            playerCar.gear++;
+            playerCar.rpm = 0.1;
+            playerCar.speed += shiftBonus;
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (phase === 'idle') startCountdown();
+                else shiftGear();
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            if (phase === 'idle') startCountdown();
+            else shiftGear();
+        });
+
+        canvas.addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (phase === 'idle') startCountdown();
+            else shiftGear();
+        }, { passive: false });
+
+        startBtn.addEventListener('click', () => {
+            if (phase === 'idle') startCountdown();
+            else shiftGear();
+        });
+
+        function finishRace() {
+            phase = 'finished';
+            cancelAnimationFrame(animId);
+            totalRaces++;
+            racesEl.textContent = totalRaces;
+            raceTime = (performance.now() - raceStartTime) / 1000;
+            const playerWon = playerCar.progress >= trackLength;
+
+            if (playerWon) {
+                wins++;
+                winsEl.textContent = wins;
+                if (raceTime < bestTime) {
+                    bestTime = raceTime;
+                    localStorage.setItem('dragRacingBest', bestTime.toFixed(2));
+                    bestEl.textContent = bestTime.toFixed(2) + 's';
+                }
+            }
+
+            startBtn.disabled = false;
+            startBtn.textContent = '🏁 Race Again';
+            phase = 'idle';
+
+            const msg = playerWon
+                ? `🏆 You won in ${raceTime.toFixed(2)}s!`
+                : `😞 CPU wins! You: ${raceTime.toFixed(2)}s`;
+            setTimeout(() => alert(msg), 100);
+        }
+
+        // CPU AI
+        function updateCPU() {
+            if (phase !== 'racing') return;
+            // CPU RPM rises
+            const gearMultiplier = 1 + cpuCar.gear * 0.15;
+            cpuCar.rpm += 0.008 * gearMultiplier;
+            cpuCar.rpm = Math.min(cpuCar.rpm, 1);
+
+            // CPU shifts at slightly random point in green zone
+            if (cpuCar.rpm >= greenZoneStart + Math.random() * 0.2 && cpuCar.gear < maxGears) {
+                const perfect = cpuCar.rpm >= greenZoneStart && cpuCar.rpm <= greenZoneEnd;
+                cpuCar.gear++;
+                cpuCar.rpm = 0.1;
+                if (perfect) cpuCar.speed += 0.012;
+            }
+
+            // Speed based on gear and rpm
+            const baseSpeed = 0.0008 + cpuCar.gear * 0.0004;
+            cpuCar.speed = baseSpeed * (0.5 + cpuCar.rpm * 0.5);
+            cpuCar.progress += cpuCar.speed;
+        }
+
+        function loop() {
+            if (phase === 'idle') return;
+            animId = requestAnimationFrame(loop);
+            frameCount++;
+
+            if (phase === 'racing') {
+                // Player RPM
+                const pGearMult = 1 + playerCar.gear * 0.12;
+                playerCar.rpm += 0.009 * pGearMult;
+                playerCar.rpm = Math.min(playerCar.rpm, 1);
+
+                // Player speed
+                const pBaseSpeed = 0.001 + playerCar.gear * 0.0005;
+                playerCar.speed = pBaseSpeed * (0.5 + playerCar.rpm * 0.5);
+                playerCar.progress += playerCar.speed;
+
+                // CPU
+                updateCPU();
+
+                // Update visual positions
+                const trackPixels = canvas.width * 0.75;
+                playerCar.x = canvas.width * 0.08 + playerCar.progress * trackPixels;
+                cpuCar.x = canvas.width * 0.08 + cpuCar.progress * trackPixels;
+
+                // Check finish
+                if (playerCar.progress >= trackLength || cpuCar.progress >= trackLength) {
+                    finishRace();
+                    return;
+                }
+            }
+
+            // --- DRAW ---
+            // Background
+            ctx.fillStyle = '#2d3436';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Track
+            const trackY1 = canvas.height * 0.2;
+            const trackY2 = canvas.height * 0.82;
+            ctx.fillStyle = '#555';
+            ctx.fillRect(0, trackY1, canvas.width, trackY2 - trackY1);
+
+            // Lane divider
+            ctx.setLineDash([20, 15]);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, (trackY1 + trackY2) / 2);
+            ctx.lineTo(canvas.width, (trackY1 + trackY2) / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Start line
+            const startX = canvas.width * 0.12;
+            ctx.fillStyle = '#fff';
+            for (let y = trackY1; y < trackY2; y += 12) {
+                const col = Math.floor((y - trackY1) / 12) % 2 === 0;
+                ctx.fillStyle = col ? '#fff' : '#000';
+                ctx.fillRect(startX, y, 8, 12);
+            }
+
+            // Finish line
+            const finishX = canvas.width * 0.88;
+            for (let y = trackY1; y < trackY2; y += 12) {
+                const col = Math.floor((y - trackY1) / 12) % 2 === 0;
+                ctx.fillStyle = col ? '#fff' : '#000';
+                ctx.fillRect(finishX, y, 8, 12);
+            }
+
+            // Draw cars
+            function drawRaceCar(car, color, label) {
+                const cw = carW();
+                const ch = carH();
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(car.x - cw / 2 + 3, car.y - ch / 2 + 3, cw, ch);
+                // Body
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                const r = ch * 0.3;
+                ctx.moveTo(car.x - cw / 2 + r, car.y - ch / 2);
+                ctx.lineTo(car.x + cw / 2, car.y - ch / 2);
+                ctx.lineTo(car.x + cw / 2 + cw * 0.1, car.y);
+                ctx.lineTo(car.x + cw / 2, car.y + ch / 2);
+                ctx.lineTo(car.x - cw / 2 + r, car.y + ch / 2);
+                ctx.quadraticCurveTo(car.x - cw / 2, car.y + ch / 2, car.x - cw / 2, car.y + ch / 2 - r);
+                ctx.lineTo(car.x - cw / 2, car.y - ch / 2 + r);
+                ctx.quadraticCurveTo(car.x - cw / 2, car.y - ch / 2, car.x - cw / 2 + r, car.y - ch / 2);
+                ctx.closePath();
+                ctx.fill();
+                // Windshield
+                ctx.fillStyle = '#85c1e9';
+                ctx.fillRect(car.x + cw * 0.15, car.y - ch * 0.3, cw * 0.15, ch * 0.6);
+                // Wheels
+                ctx.fillStyle = '#111';
+                ctx.fillRect(car.x - cw * 0.35, car.y - ch / 2 - 4, cw * 0.2, 6);
+                ctx.fillRect(car.x + cw * 0.15, car.y - ch / 2 - 4, cw * 0.2, 6);
+                ctx.fillRect(car.x - cw * 0.35, car.y + ch / 2 - 2, cw * 0.2, 6);
+                ctx.fillRect(car.x + cw * 0.15, car.y + ch / 2 - 2, cw * 0.2, 6);
+                // Label
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${ch * 0.5}px 'Comic Sans MS', Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, car.x, car.y);
+            }
+
+            drawRaceCar(playerCar, '#e74c3c', 'YOU');
+            drawRaceCar(cpuCar, '#3498db', 'CPU');
+
+            // Countdown
+            if (phase === 'countdown') {
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = countdownVal > 0 ? '#e74c3c' : '#2ecc71';
+                ctx.font = `bold ${canvas.width * 0.15}px 'Comic Sans MS', Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(countdownVal > 0 ? countdownVal : 'GO!', canvas.width / 2, canvas.height * 0.35);
+            }
+
+            // RPM Gauge (during racing)
+            if (phase === 'racing') {
+                const gaugeW = canvas.width * 0.4;
+                const gaugeH = 22;
+                const gaugeX = (canvas.width - gaugeW) / 2;
+                const gaugeY = canvas.height - 45;
+
+                // Background
+                ctx.fillStyle = '#333';
+                ctx.fillRect(gaugeX, gaugeY, gaugeW, gaugeH);
+
+                // Green zone
+                ctx.fillStyle = 'rgba(46, 204, 113, 0.3)';
+                ctx.fillRect(gaugeX + gaugeW * greenZoneStart, gaugeY, gaugeW * (greenZoneEnd - greenZoneStart), gaugeH);
+
+                // Red zone
+                ctx.fillStyle = 'rgba(231, 76, 60, 0.3)';
+                ctx.fillRect(gaugeX + gaugeW * redZone, gaugeY, gaugeW * (1 - redZone), gaugeH);
+
+                // RPM bar
+                const rpmColor = playerCar.rpm >= redZone ? '#e74c3c' :
+                                 playerCar.rpm >= greenZoneStart ? '#2ecc71' : '#f39c12';
+                ctx.fillStyle = rpmColor;
+                ctx.fillRect(gaugeX, gaugeY, gaugeW * playerCar.rpm, gaugeH);
+
+                // Border
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(gaugeX, gaugeY, gaugeW, gaugeH);
+
+                // Gear text
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${canvas.width * 0.035}px 'Comic Sans MS', Arial`;
+                ctx.textAlign = 'left';
+                ctx.fillText(`Gear: ${playerCar.gear}/${maxGears}`, gaugeX, gaugeY - 8);
+                ctx.textAlign = 'right';
+                ctx.fillText('TAP to shift in GREEN!', gaugeX + gaugeW, gaugeY - 8);
+            }
+
+            // Idle screen text
+            if (phase === 'idle' && totalRaces === 0) {
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${canvas.width * 0.06}px 'Comic Sans MS', Arial`;
+                ctx.textAlign = 'center';
+                ctx.fillText('🏁 Drag Racing', canvas.width / 2, canvas.height * 0.3);
+                ctx.font = `${canvas.width * 0.035}px 'Comic Sans MS', Arial`;
+                ctx.fillText('Shift gears at the right moment!', canvas.width / 2, canvas.height * 0.45);
+                ctx.fillText('Shift in the GREEN zone for perfect shifts', canvas.width / 2, canvas.height * 0.55);
+                ctx.fillText('Press START or SPACE to race', canvas.width / 2, canvas.height * 0.65);
+            }
+        }
+
+        // Initial draw
+        resetCars();
+        phase = 'idle';
+        // Draw once
+        (function drawIdle() {
+            ctx.fillStyle = '#2d3436';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const trackY1 = canvas.height * 0.2;
+            const trackY2 = canvas.height * 0.82;
+            ctx.fillStyle = '#555';
+            ctx.fillRect(0, trackY1, canvas.width, trackY2 - trackY1);
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${canvas.width * 0.06}px 'Comic Sans MS', Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillText('🏁 Drag Racing', canvas.width / 2, canvas.height * 0.3);
+            ctx.font = `${canvas.width * 0.035}px 'Comic Sans MS', Arial`;
+            ctx.fillText('Shift gears at the right moment!', canvas.width / 2, canvas.height * 0.45);
+            ctx.fillText('Shift in the GREEN zone for perfect shifts', canvas.width / 2, canvas.height * 0.55);
+            ctx.fillText('Press START or SPACE to race', canvas.width / 2, canvas.height * 0.65);
+        })();
+    </script>
+</body>
+</html>

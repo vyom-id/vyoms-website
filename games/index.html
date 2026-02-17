@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vyom's Games</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 95%;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #4facfe;
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 25px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 30px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 25px;
+            margin-top: 10px;
+        }
+
+        .game-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            padding: 25px;
+            color: white;
+            cursor: pointer;
+            border: none;
+            text-align: left;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-emoji {
+            font-size: 2.6em;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .game-card h2 {
+            font-size: 1.6em;
+            margin-bottom: 8px;
+        }
+
+        .game-card p {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+
+        .game-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .game-modal.active {
+            display: flex;
+        }
+
+        .game-modal-content {
+            width: min(1200px, 96vw);
+            height: min(90vh, 900px);
+            background: white;
+            border-radius: 18px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        .game-modal iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+
+        .game-modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: linear-gradient(135deg, #ff5a5f 0%, #ff2e55 100%);
+            color: white;
+            border: none;
+            border-radius: 999px;
+            padding: 10px 18px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 2;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.25);
+        }
+
+        .game-modal-close:hover {
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .games-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2.4em;
+            }
+
+            .game-modal-content {
+                height: 92vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Vyom's Game Zone</h1>
+        <p class="subtitle">Click a game to play fullscreen. Press ESC or Close to exit.</p>
+        <a href="../index.html" class="back-btn">← Back to Home</a>
+
+        <div class="games-grid">
+            <button class="game-card" data-game="click-speed.html" data-title="Click Speed Game" type="button">
+                <span class="game-emoji">🖱️</span>
+                <h2>Click Speed Game</h2>
+                <p>How many clicks can you get in 10 seconds?</p>
+            </button>
+            <button class="game-card" data-game="memory-match.html" data-title="Memory Match Game" type="button">
+                <span class="game-emoji">🧠</span>
+                <h2>Memory Match Game</h2>
+                <p>Two players match the emoji pairs.</p>
+            </button>
+            <button class="game-card" data-game="guess-number.html" data-title="Guess the Number" type="button">
+                <span class="game-emoji">🔢</span>
+                <h2>Guess the Number</h2>
+                <p>Find the secret number between 1-50.</p>
+            </button>
+            <button class="game-card" data-game="color-match.html" data-title="Color Match Game" type="button">
+                <span class="game-emoji">🎨</span>
+                <h2>Color Match Game</h2>
+                <p>Match the color before the timer ends.</p>
+            </button>
+            <button class="game-card" data-game="balloon-pop.html" data-title="Balloon Pop Shooter" type="button">
+                <span class="game-emoji">🎈</span>
+                <h2>Balloon Pop Shooter</h2>
+                <p>Pop as many balloons as you can!</p>
+            </button>
+            <button class="game-card" data-game="maze.html" data-title="Maze Challenge" type="button">
+                <span class="game-emoji">🧩</span>
+                <h2>Maze Challenge</h2>
+                <p>Start easy and get more challenging each level.</p>
+            </button>
+            <button class="game-card" data-game="racing.html" data-title="Racing Game" type="button">
+                <span class="game-emoji">🏎️</span>
+                <h2>Racing Game</h2>
+                <p>Dodge traffic and race as far as you can!</p>
+            </button>
+            <button class="game-card" data-game="space-shooter.html" data-title="Space Shooter" type="button">
+                <span class="game-emoji">🚀</span>
+                <h2>Space Shooter</h2>
+                <p>Destroy alien waves and save the galaxy!</p>
+            </button>
+            <button class="game-card" data-game="target-shooter.html" data-title="Target Shooter" type="button">
+                <span class="game-emoji">🎯</span>
+                <h2>Target Shooter</h2>
+                <p>Click the moving targets before time runs out!</p>
+            </button>
+            <button class="game-card" data-game="bike-racer.html" data-title="Bike Racer" type="button">
+                <span class="game-emoji">🏍️</span>
+                <h2>Bike Racer</h2>
+                <p>Ride your bike and dodge traffic on the road!</p>
+            </button>
+            <button class="game-card" data-game="drag-racing.html" data-title="Drag Racing" type="button">
+                <span class="game-emoji">🏁</span>
+                <h2>Drag Racing</h2>
+                <p>Shift gears at the perfect moment to win!</p>
+            </button>
+        </div>
+    </div>
+
+    <div class="game-modal" id="gameModal" aria-hidden="true">
+        <div class="game-modal-content" role="dialog" aria-modal="true" aria-label="Game player">
+            <button class="game-modal-close" id="closeModal" type="button">Close ✕</button>
+            <iframe id="gameFrame" title="Game"></iframe>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('gameModal');
+        const frame = document.getElementById('gameFrame');
+        const closeButton = document.getElementById('closeModal');
+        const gameCards = document.querySelectorAll('.game-card');
+
+        function openGame(gamePath, title) {
+            frame.src = gamePath;
+            frame.title = title;
+            modal.classList.add('active');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeGame() {
+            frame.src = '';
+            modal.classList.remove('active');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        gameCards.forEach((card) => {
+            card.addEventListener('click', () => {
+                openGame(card.dataset.game, card.dataset.title);
+            });
+        });
+
+        closeButton.addEventListener('click', closeGame);
+
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeGame();
+            }
+        });
+
+        window.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && modal.classList.contains('active')) {
+                closeGame();
+            }
+        });
+    </script>
+</body>
+</html>

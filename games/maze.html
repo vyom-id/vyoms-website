@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maze Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #ff6b6b;
+            font-size: 2.6em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            padding: 12px 26px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 20px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .maze-card {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        #mazeCanvas {
+            background: #f7f7ff;
+            border-radius: 16px;
+            display: block;
+            margin: 0 auto 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .maze-info {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 70px);
+            grid-template-rows: repeat(2, 70px);
+            gap: 10px;
+            justify-content: center;
+            margin: 15px auto 0;
+            max-width: 250px;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .actions {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 28px 20px;
+            }
+
+            h1 {
+                font-size: 2.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧩 Maze Challenge</h1>
+        <p class="subtitle">Use arrow keys or WASD. Clear the maze to level up!</p>
+        <a href="index.html" class="back-btn">← Back to Games</a>
+
+        <div class="maze-card">
+            <p class="maze-info" id="levelInfo">Level 1: Easy</p>
+            <canvas id="mazeCanvas" width="600" height="600"></canvas>
+            <p class="maze-info" id="statusText">Find the golden exit square.</p>
+
+            <div class="controls">
+                <div></div>
+                <button class="control-btn" data-move="up">⬆️</button>
+                <div></div>
+                <button class="control-btn" data-move="left">⬅️</button>
+                <button class="control-btn" data-move="down">⬇️</button>
+                <button class="control-btn" data-move="right">➡️</button>
+            </div>
+
+            <div class="actions">
+                <button class="action-btn" id="restartBtn">Restart Level</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const levels = [
+            {
+                name: 'Easy',
+                map: [
+                    '###########',
+                    '#S.......E#',
+                    '#.####..#.#',
+                    '#...#...#.#',
+                    '###.#.###.#',
+                    '#.....#...#',
+                    '###########'
+                ]
+            },
+            {
+                name: 'Tricky',
+                map: [
+                    '#############',
+                    '#S#...#.....#',
+                    '#.#.#.#.###.#',
+                    '#.#.#...#.#.#',
+                    '#.#.#####.#.#',
+                    '#...#.....#E#',
+                    '###.#.#####.#',
+                    '#.....#.....#',
+                    '#############'
+                ]
+            },
+            {
+                name: 'Challenge',
+                map: [
+                    '###############',
+                    '#S..#.........#',
+                    '##.##.#######.#',
+                    '#...#.#.....#.#',
+                    '#.###.#.###.#.#',
+                    '#.#...#...#.#.#',
+                    '#.#.#####.#.#.#',
+                    '#.#.......#...#',
+                    '#.#########.###',
+                    '#............E#',
+                    '###############'
+                ]
+            }
+        ];
+
+        const canvas = document.getElementById('mazeCanvas');
+        const ctx = canvas.getContext('2d');
+        const levelInfo = document.getElementById('levelInfo');
+        const statusText = document.getElementById('statusText');
+        const restartBtn = document.getElementById('restartBtn');
+        const controlButtons = document.querySelectorAll('.control-btn');
+
+        let levelIndex = 0;
+        let grid = [];
+        let player = { row: 0, col: 0 };
+        let exit = { row: 0, col: 0 };
+        let cellSize = 40;
+
+        function loadLevel(index) {
+            levelIndex = index;
+            const level = levels[levelIndex];
+            grid = level.map.map(row => row.split(''));
+
+            grid.forEach((row, r) => {
+                row.forEach((cell, c) => {
+                    if (cell === 'S') {
+                        player = { row: r, col: c };
+                    }
+                    if (cell === 'E') {
+                        exit = { row: r, col: c };
+                    }
+                });
+            });
+
+            updateCanvasSize();
+            levelInfo.textContent = `Level ${levelIndex + 1}: ${level.name}`;
+            statusText.textContent = 'Find the golden exit square.';
+            drawMaze();
+        }
+
+        function updateCanvasSize() {
+            const rows = grid.length;
+            const cols = grid[0].length;
+            const maxSize = Math.min(window.innerWidth * 0.85, 700);
+            cellSize = Math.floor(maxSize / Math.max(rows, cols));
+            canvas.width = cellSize * cols;
+            canvas.height = cellSize * rows;
+        }
+
+        function drawMaze() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            grid.forEach((row, r) => {
+                row.forEach((cell, c) => {
+                    const x = c * cellSize;
+                    const y = r * cellSize;
+
+                    if (cell === '#') {
+                        ctx.fillStyle = '#3f3d56';
+                    } else {
+                        ctx.fillStyle = '#f7f7ff';
+                    }
+                    ctx.fillRect(x, y, cellSize, cellSize);
+
+                    if (r === exit.row && c === exit.col) {
+                        ctx.fillStyle = '#ffd166';
+                        ctx.fillRect(x + 4, y + 4, cellSize - 8, cellSize - 8);
+                    }
+                });
+            });
+
+            ctx.fillStyle = '#118ab2';
+            ctx.beginPath();
+            ctx.arc(
+                player.col * cellSize + cellSize / 2,
+                player.row * cellSize + cellSize / 2,
+                cellSize * 0.35,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+        }
+
+        function canMove(row, col) {
+            return grid[row] && grid[row][col] && grid[row][col] !== '#';
+        }
+
+        function movePlayer(direction) {
+            let nextRow = player.row;
+            let nextCol = player.col;
+
+            if (direction === 'up') nextRow--;
+            if (direction === 'down') nextRow++;
+            if (direction === 'left') nextCol--;
+            if (direction === 'right') nextCol++;
+
+            if (!canMove(nextRow, nextCol)) return;
+
+            player = { row: nextRow, col: nextCol };
+            drawMaze();
+
+            if (player.row === exit.row && player.col === exit.col) {
+                if (levelIndex < levels.length - 1) {
+                    statusText.textContent = 'Great job! Next level unlocked!';
+                    setTimeout(() => loadLevel(levelIndex + 1), 800);
+                } else {
+                    statusText.textContent = 'You beat all the mazes! Awesome!';
+                }
+            }
+        }
+
+        function handleKey(event) {
+            const key = event.key.toLowerCase();
+            if (['arrowup', 'w'].includes(key)) movePlayer('up');
+            if (['arrowdown', 's'].includes(key)) movePlayer('down');
+            if (['arrowleft', 'a'].includes(key)) movePlayer('left');
+            if (['arrowright', 'd'].includes(key)) movePlayer('right');
+        }
+
+        window.addEventListener('keydown', handleKey);
+        window.addEventListener('resize', () => {
+            updateCanvasSize();
+            drawMaze();
+        });
+
+        controlButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                movePlayer(button.dataset.move);
+            });
+        });
+
+        restartBtn.addEventListener('click', () => {
+            loadLevel(levelIndex);
+        });
+
+        loadLevel(0);
+    </script>
+</body>
+</html>

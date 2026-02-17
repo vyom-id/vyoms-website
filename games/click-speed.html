@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Click Speed Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #4facfe;
+            font-size: 2.6em;
+            margin-bottom: 15px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            padding: 12px 26px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 25px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .game-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .score, .timer {
+            color: white;
+            font-size: 1.3em;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        .game-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 1.5em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 20px 0;
+            transition: all 0.1s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-button:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+
+        .game-button:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .game-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .start-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .start-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖱️ Click Speed Game</h1>
+        <a href="index.html" class="back-btn">← Back to Games</a>
+        <div class="game-box">
+            <p class="score">Score: <span id="score">0</span></p>
+            <button id="gameButton" class="game-button">Click Me!</button>
+            <p class="timer">Time: <span id="timer">10</span>s</p>
+            <button id="startButton" class="start-button">Start Game</button>
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 10;
+        let gameActive = false;
+        let timerInterval;
+
+        const scoreDisplay = document.getElementById('score');
+        const timerDisplay = document.getElementById('timer');
+        const gameButton = document.getElementById('gameButton');
+        const startButton = document.getElementById('startButton');
+
+        startButton.addEventListener('click', startGame);
+        gameButton.addEventListener('click', clickButton);
+
+        function startGame() {
+            score = 0;
+            timeLeft = 10;
+            gameActive = true;
+            scoreDisplay.textContent = score;
+            timerDisplay.textContent = timeLeft;
+            gameButton.disabled = false;
+            startButton.disabled = true;
+            startButton.textContent = 'Game Running...';
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function clickButton() {
+            if (!gameActive) return;
+
+            score++;
+            scoreDisplay.textContent = score;
+
+            const colors = ['#667eea', '#f093fb', '#f5576c', '#4facfe', '#43e97b', '#fa709a'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            gameButton.style.background = randomColor;
+
+            gameButton.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                gameButton.style.transform = 'scale(1)';
+            }, 100);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            gameActive = false;
+            gameButton.disabled = true;
+            startButton.disabled = false;
+            startButton.textContent = 'Play Again';
+            alert(`Game Over! 🎉\nYour Score: ${score} clicks!\n${score > 20 ? 'Amazing!' : score > 10 ? 'Great job!' : 'Nice try!'}`);
+        }
+    </script>
+</body>
+</html>

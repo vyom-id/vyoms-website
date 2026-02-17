@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Trip - Top 10 Places</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: white;
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .back-link:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+        }
+
+        h1 {
+            color: #2d8a4e;
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+
+        .places-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .place-card {
+            display: flex;
+            align-items: center;
+            background: linear-gradient(135deg, var(--card-color1), var(--card-color2));
+            border-radius: 20px;
+            padding: 20px 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            text-align: left;
+            cursor: default;
+        }
+
+        .place-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+        }
+
+        .rank {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: white;
+            min-width: 60px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .place-emoji {
+            font-size: 3em;
+            margin: 0 15px;
+        }
+
+        .place-info {
+            flex: 1;
+        }
+
+        .place-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .place-location {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1em;
+            margin-top: 3px;
+        }
+
+        .place-desc {
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 0.95em;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .fun-fact {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .fun-fact h2 {
+            color: white;
+            font-size: 1.6em;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .fun-fact p {
+            color: white;
+            font-size: 1.1em;
+            line-height: 1.5;
+            font-weight: bold;
+        }
+
+        .footer {
+            margin-top: 30px;
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 600px) {
+            .place-card {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .rank {
+                min-width: auto;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">⬅ Back to Home</a>
+
+        <div style="font-size: 3em; margin-bottom: 10px;">🌍🌲🏔️</div>
+        <h1>Top 10 Nature Places</h1>
+        <p class="subtitle">The most amazing places on Earth! 🌎✨</p>
+
+        <div class="places-list">
+
+            <div class="place-card" style="--card-color1: #00b09b; --card-color2: #96c93d;">
+                <span class="rank">#1</span>
+                <span class="place-emoji">🏔️</span>
+                <div class="place-info">
+                    <div class="place-name">Grand Canyon</div>
+                    <div class="place-location">📍 Arizona, USA</div>
+                    <div class="place-desc">A giant canyon carved by the Colorado River — it's over 1 mile deep!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #4facfe; --card-color2: #00f2fe;">
+                <span class="rank">#2</span>
+                <span class="place-emoji">🌊</span>
+                <div class="place-info">
+                    <div class="place-name">Great Barrier Reef</div>
+                    <div class="place-location">📍 Australia</div>
+                    <div class="place-desc">The world's largest coral reef — so big you can see it from space!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #a18cd1; --card-color2: #fbc2eb;">
+                <span class="rank">#3</span>
+                <span class="place-emoji">🌋</span>
+                <div class="place-info">
+                    <div class="place-name">Amazon Rainforest</div>
+                    <div class="place-location">📍 South America</div>
+                    <div class="place-desc">The biggest rainforest in the world, home to millions of animals and plants!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #f093fb; --card-color2: #f5576c;">
+                <span class="rank">#4</span>
+                <span class="place-emoji">💧</span>
+                <div class="place-info">
+                    <div class="place-name">Niagara Falls</div>
+                    <div class="place-location">📍 USA / Canada</div>
+                    <div class="place-desc">Three massive waterfalls with millions of gallons of water flowing every minute!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #667eea; --card-color2: #764ba2;">
+                <span class="rank">#5</span>
+                <span class="place-emoji">⛰️</span>
+                <div class="place-info">
+                    <div class="place-name">Mount Everest</div>
+                    <div class="place-location">📍 Nepal / China</div>
+                    <div class="place-desc">The tallest mountain on Earth at 29,032 feet — taller than clouds!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #ff9a9e; --card-color2: #fad0c4;">
+                <span class="rank">#6</span>
+                <span class="place-emoji">🌸</span>
+                <div class="place-info">
+                    <div class="place-name">Victoria Falls</div>
+                    <div class="place-location">📍 Zambia / Zimbabwe, Africa</div>
+                    <div class="place-desc">One of the largest waterfalls in the world — locals call it "The Smoke That Thunders"!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #43e97b; --card-color2: #38f9d7;">
+                <span class="rank">#7</span>
+                <span class="place-emoji">🌿</span>
+                <div class="place-info">
+                    <div class="place-name">Galápagos Islands</div>
+                    <div class="place-location">📍 Ecuador</div>
+                    <div class="place-desc">Islands full of unique animals like giant tortoises and blue-footed boobies!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #fa709a; --card-color2: #fee140;">
+                <span class="rank">#8</span>
+                <span class="place-emoji">🌌</span>
+                <div class="place-info">
+                    <div class="place-name">Northern Lights</div>
+                    <div class="place-location">📍 Iceland / Norway / Canada</div>
+                    <div class="place-desc">Magical colorful lights dancing across the night sky — nature's light show!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #0ba360; --card-color2: #3cba92;">
+                <span class="rank">#9</span>
+                <span class="place-emoji">🦁</span>
+                <div class="place-info">
+                    <div class="place-name">Serengeti National Park</div>
+                    <div class="place-location">📍 Tanzania, Africa</div>
+                    <div class="place-desc">Home to lions, elephants, zebras and the Great Migration of millions of animals!</div>
+                </div>
+            </div>
+
+            <div class="place-card" style="--card-color1: #2193b0; --card-color2: #6dd5ed;">
+                <span class="rank">#10</span>
+                <span class="place-emoji">❄️</span>
+                <div class="place-info">
+                    <div class="place-name">Antarctica</div>
+                    <div class="place-location">📍 South Pole</div>
+                    <div class="place-desc">The coldest, windiest continent — covered in ice and home to penguins!</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="fun-fact">
+            <h2>🧠 Fun Fact!</h2>
+            <p id="funFact">Loading fun fact...</p>
+        </div>
+
+        <div style="font-size: 2em; margin-top: 20px;">🌲🦋🌺🐠🌈</div>
+        <div class="footer">
+            Made with ❤️ by Vyom
+        </div>
+    </div>
+
+    <script>
+        const funFacts = [
+            "🌳 The Amazon Rainforest produces 20% of the world's oxygen!",
+            "🐋 The Great Barrier Reef is home to over 1,500 species of fish!",
+            "🏔️ Mount Everest grows about 4mm taller every year!",
+            "💧 Niagara Falls could fill 1 million bathtubs every minute!",
+            "🐧 Antarctica has no permanent human residents — just penguins!",
+            "🌊 The Grand Canyon is over 6 million years old!",
+            "🐢 Giant tortoises in the Galápagos can live over 100 years!",
+            "🌌 The Northern Lights happen about 60 miles above the Earth!",
+            "🦓 Over 2 million animals migrate through the Serengeti every year!",
+            "🌈 Victoria Falls creates a rainbow you can see from miles away!"
+        ];
+
+        function getDayOfYear() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 0);
+            const diff = now - start;
+            const oneDay = 1000 * 60 * 60 * 24;
+            return Math.floor(diff / oneDay);
+        }
+
+        const factIndex = getDayOfYear() % funFacts.length;
+        document.getElementById('funFact').textContent = funFacts[factIndex];
+    </script>
+</body>
+</html>

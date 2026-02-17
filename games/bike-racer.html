@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bike Racer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh; padding: 20px 10px;
+        }
+        .container {
+            background: white; border-radius: 30px; padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center;
+            max-width: 900px; width: 100%; margin: 0 auto;
+        }
+        h1 { color: #e67e22; font-size: 2.6em; margin-bottom: 15px; }
+        .back-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white; text-decoration: none; padding: 12px 26px;
+            border-radius: 50px; display: inline-block; margin-bottom: 25px;
+            font-weight: bold; transition: transform 0.3s ease;
+        }
+        .back-btn:hover { transform: translateY(-3px); }
+        .game-box {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px; padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); color: white;
+        }
+        .stats { display: flex; justify-content: center; gap: 25px; flex-wrap: wrap; margin-bottom: 15px; }
+        .stat { font-size: 1.2em; font-weight: bold; }
+        .stat span { color: #f39c12; }
+        canvas { display: block; margin: 0 auto; border-radius: 10px; background: #555; }
+        .controls-info { margin-top: 15px; font-size: 0.95em; color: #ccc; }
+        .controls-info kbd { background: #555; padding: 3px 8px; border-radius: 5px; border: 1px solid #777; }
+        .start-button {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+            color: white; border: none; padding: 15px 40px; font-size: 1.2em;
+            border-radius: 50px; cursor: pointer; font-weight: bold; margin-top: 15px;
+            transition: all 0.3s ease; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .start-button:hover:not(:disabled) { transform: translateY(-3px); }
+        .start-button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .mobile-controls { display: none; justify-content: center; gap: 15px; margin-top: 15px; }
+        .mobile-btn {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+            color: white; border: none; width: 70px; height: 70px; border-radius: 50%;
+            font-size: 2em; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            user-select: none; -webkit-user-select: none;
+        }
+        .mobile-btn:active { transform: scale(0.9); }
+        @media (max-width: 768px) { .mobile-controls { display: flex; } }
+        @media (max-width: 500px) { .container { padding: 20px; } h1 { font-size: 2em; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏍️ Bike Racer</h1>
+        <a href="index.html" class="back-btn">← Back to Games</a>
+        <div class="game-box">
+            <div class="stats">
+                <div class="stat">Distance: <span id="score">0</span>m</div>
+                <div class="stat">Speed: <span id="speed">0</span></div>
+                <div class="stat">Best: <span id="best">0</span>m</div>
+            </div>
+            <canvas id="gameCanvas" width="400" height="550"></canvas>
+            <div class="controls-info">
+                <kbd>←</kbd> / <kbd>→</kbd> to steer &nbsp;|&nbsp; <kbd>↑</kbd> boost &nbsp;|&nbsp; <kbd>↓</kbd> brake &nbsp;|&nbsp; <kbd>Space</kbd> start
+            </div>
+            <div class="mobile-controls">
+                <button class="mobile-btn" id="btnLeft">◀</button>
+                <button class="mobile-btn" id="btnRight">▶</button>
+            </div>
+            <button class="start-button" id="startBtn">🏍️ Start Ride</button>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const speedEl = document.getElementById('speed');
+        const bestEl = document.getElementById('best');
+        const startBtn = document.getElementById('startBtn');
+
+        function resizeCanvas() {
+            const maxW = Math.min(400, window.innerWidth - 80);
+            canvas.width = maxW;
+            canvas.height = maxW * 1.375;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let running = false, distance = 0, speedLevel = 0, frameCount = 0, animId;
+        let bestDist = parseInt(localStorage.getItem('bikeRacerBest') || '0');
+        bestEl.textContent = bestDist;
+
+        // Road uses continuous X position for smooth steering
+        const player = { x: 0, y: 0, w: 0, h: 0, tilt: 0 };
+        let obstacles = [], stripeOffset = 0;
+        const keys = {};
+
+        function initPlayer() {
+            player.w = canvas.width * 0.09;
+            player.h = player.w * 2;
+            player.x = canvas.width / 2;
+            player.y = canvas.height - player.h - 30;
+            player.tilt = 0;
+        }
+
+        const obstacleTypes = [
+            { emoji: '🚗', w: 1, h: 1.6 },
+            { emoji: '🚕', w: 1, h: 1.6 },
+            { emoji: '🚙', w: 1.1, h: 1.6 },
+            { emoji: '🛻', w: 1.2, h: 1.8 },
+            { emoji: '🚌', w: 1.3, h: 2.2 },
+            { emoji: '🪨', w: 0.7, h: 0.7 },
+            { emoji: '🛢️', w: 0.6, h: 0.8 },
+        ];
+
+        function roadLeft() { return canvas.width * 0.12; }
+        function roadRight() { return canvas.width * 0.88; }
+        function roadW() { return roadRight() - roadLeft(); }
+
+        function spawnObstacle() {
+            const type = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+            const baseW = canvas.width * 0.07;
+            const w = baseW * type.w;
+            const h = baseW * type.h;
+            const x = roadLeft() + w / 2 + Math.random() * (roadW() - w);
+            obstacles.push({ x, y: -h, w, h, type, passed: false });
+        }
+
+        window.addEventListener('keydown', e => {
+            if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+            keys[e.code] = true;
+            if (!running && e.code === 'Space') startGame();
+        });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        // Mobile
+        let mobileLeft = false, mobileRight = false;
+        document.getElementById('btnLeft').addEventListener('touchstart', e => { e.preventDefault(); mobileLeft = true; }, {passive:false});
+        document.getElementById('btnLeft').addEventListener('touchend', () => mobileLeft = false);
+        document.getElementById('btnRight').addEventListener('touchstart', e => { e.preventDefault(); mobileRight = true; }, {passive:false});
+        document.getElementById('btnRight').addEventListener('touchend', () => mobileRight = false);
+        document.getElementById('btnLeft').addEventListener('mousedown', () => mobileLeft = true);
+        document.getElementById('btnLeft').addEventListener('mouseup', () => mobileLeft = false);
+        document.getElementById('btnRight').addEventListener('mousedown', () => mobileRight = true);
+        document.getElementById('btnRight').addEventListener('mouseup', () => mobileRight = false);
+
+        // Touch swipe on canvas
+        let touchStartX = 0;
+        canvas.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+        canvas.addEventListener('touchmove', e => {
+            const dx = e.touches[0].clientX - touchStartX;
+            if (Math.abs(dx) > 5) {
+                player.x += dx * 0.3;
+                touchStartX = e.touches[0].clientX;
+            }
+        }, {passive:true});
+
+        function startGame() {
+            if (running) return;
+            running = true; distance = 0; speedLevel = 3; frameCount = 0;
+            obstacles = []; stripeOffset = 0;
+            initPlayer();
+            scoreEl.textContent = '0'; speedEl.textContent = '3';
+            startBtn.disabled = true; startBtn.textContent = '🏍️ Riding...';
+            loop();
+        }
+        startBtn.addEventListener('click', startGame);
+
+        function gameOver() {
+            running = false; cancelAnimationFrame(animId);
+            startBtn.disabled = false; startBtn.textContent = '🏍️ Ride Again';
+            const dist = Math.floor(distance);
+            if (dist > bestDist) {
+                bestDist = dist;
+                localStorage.setItem('bikeRacerBest', bestDist);
+                bestEl.textContent = bestDist;
+            }
+            let msg = dist >= 500 ? '🏆 Road Legend!' : dist >= 300 ? '🌟 Amazing ride!' :
+                      dist >= 150 ? '🎉 Great riding!' : '🏍️ Keep riding!';
+            setTimeout(() => alert(`Crash!\nDistance: ${dist}m\n\n${msg}`), 100);
+        }
+
+        function drawBike(x, y, w, h, tilt) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(tilt * 0.15);
+
+            // Wheels
+            const wheelR = w * 0.45;
+            ctx.fillStyle = '#222';
+            ctx.beginPath(); ctx.arc(0, h * 0.4, wheelR, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, -h * 0.35, wheelR, 0, Math.PI * 2); ctx.fill();
+            // Wheel shine
+            ctx.fillStyle = '#555';
+            ctx.beginPath(); ctx.arc(0, h * 0.4, wheelR * 0.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, -h * 0.35, wheelR * 0.5, 0, Math.PI * 2); ctx.fill();
+
+            // Body
+            ctx.fillStyle = '#e67e22';
+            ctx.fillRect(-w * 0.35, -h * 0.25, w * 0.7, h * 0.55);
+
+            // Seat
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(-w * 0.25, -h * 0.05, w * 0.5, h * 0.2);
+
+            // Handlebar
+            ctx.strokeStyle = '#bdc3c7';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.5, -h * 0.3);
+            ctx.lineTo(w * 0.5, -h * 0.3);
+            ctx.stroke();
+
+            // Headlight
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath(); ctx.arc(0, -h * 0.42, w * 0.18, 0, Math.PI * 2); ctx.fill();
+
+            // Taillight
+            ctx.fillStyle = '#e74c3c';
+            ctx.fillRect(-w * 0.15, h * 0.28, w * 0.3, h * 0.06);
+
+            ctx.restore();
+        }
+
+        function loop() {
+            if (!running) return;
+            animId = requestAnimationFrame(loop);
+            frameCount++;
+
+            // Speed management — ArrowUp boosts, ArrowDown brakes
+            let targetSpeed = 3 + Math.floor(distance / 100);
+            if (keys['ArrowUp'] || keys['KeyW']) targetSpeed += 3;
+            if (keys['ArrowDown'] || keys['KeyS']) targetSpeed = Math.max(1, targetSpeed - 2);
+            speedLevel = Math.min(15, targetSpeed);
+            speedEl.textContent = speedLevel;
+            const moveSpeed = canvas.width * 0.008 * (1 + speedLevel * 0.3);
+
+            // Steer
+            const steerSpeed = canvas.width * 0.007 * (1 + speedLevel * 0.1);
+            if (keys['ArrowLeft'] || keys['KeyA'] || mobileLeft) {
+                player.x -= steerSpeed;
+                player.tilt = Math.max(player.tilt - 0.15, -1);
+            } else if (keys['ArrowRight'] || keys['KeyD'] || mobileRight) {
+                player.x += steerSpeed;
+                player.tilt = Math.min(player.tilt + 0.15, 1);
+            } else {
+                player.tilt *= 0.85;
+            }
+
+            // Clamp to road (keep bike on road instead of instant crash)
+            const pHalfW = player.w / 2;
+            if (player.x - pHalfW < roadLeft()) {
+                player.x = roadLeft() + pHalfW;
+            } else if (player.x + pHalfW > roadRight()) {
+                player.x = roadRight() - pHalfW;
+            }
+
+            // Distance
+            distance += speedLevel * 0.1;
+            scoreEl.textContent = Math.floor(distance);
+
+            // Stripes
+            stripeOffset += moveSpeed;
+
+            // Spawn obstacles
+            const spawnRate = Math.max(20, 50 - speedLevel * 2);
+            if (frameCount % spawnRate === 0) spawnObstacle();
+
+            // Update obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const ob = obstacles[i];
+                ob.y += moveSpeed;
+                if (ob.y > canvas.height + ob.h) { obstacles.splice(i, 1); continue; }
+
+                // Collision
+                const dx = Math.abs(player.x - ob.x);
+                const dy = Math.abs(player.y - ob.y);
+                if (dx < (player.w + ob.w) * 0.35 && dy < (player.h + ob.h) * 0.35) {
+                    gameOver(); return;
+                }
+            }
+
+            // --- DRAW ---
+            // Grass
+            ctx.fillStyle = '#27ae60';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dirt edge
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(roadLeft() - 8, 0, 8, canvas.height);
+            ctx.fillRect(roadRight(), 0, 8, canvas.height);
+
+            // Road
+            ctx.fillStyle = '#444';
+            ctx.fillRect(roadLeft(), 0, roadW(), canvas.height);
+
+            // Center dashes
+            const dashH = 35, dashGap = 25;
+            ctx.fillStyle = '#ffff00';
+            const cx = canvas.width / 2 - 2;
+            for (let y = -dashH + (stripeOffset % (dashH + dashGap)); y < canvas.height; y += dashH + dashGap) {
+                ctx.fillRect(cx, y, 4, dashH);
+            }
+
+            // Edge lines
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(roadLeft(), 0, 3, canvas.height);
+            ctx.fillRect(roadRight() - 3, 0, 3, canvas.height);
+
+            // Obstacles (emoji)
+            for (const ob of obstacles) {
+                ctx.font = `${ob.w * 1.3}px serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(ob.type.emoji, ob.x, ob.y);
+            }
+
+            // Player bike
+            drawBike(player.x, player.y, player.w, player.h, player.tilt);
+
+            // Speed lines when fast
+            if (speedLevel >= 6) {
+                ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.4, (speedLevel - 5) * 0.05)})`;
+                ctx.lineWidth = 2;
+                for (let i = 0; i < speedLevel - 4; i++) {
+                    const lx = roadLeft() + Math.random() * roadW();
+                    const ly = Math.random() * canvas.height;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, ly);
+                    ctx.lineTo(lx, ly + 20 + speedLevel * 2);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Start screen
+        function drawStartScreen() {
+            resizeCanvas(); initPlayer();
+            ctx.fillStyle = '#27ae60'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#444'; ctx.fillRect(roadLeft(), 0, roadW(), canvas.height);
+            ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${canvas.width * 0.09}px 'Comic Sans MS', Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillText('🏍️ Bike Racer', canvas.width / 2, canvas.height * 0.35);
+            ctx.font = `${canvas.width * 0.045}px 'Comic Sans MS', Arial`;
+            ctx.fillText('Dodge traffic & obstacles!', canvas.width / 2, canvas.height * 0.45);
+            ctx.fillText('Stay on the road!', canvas.width / 2, canvas.height * 0.52);
+            ctx.fillText('Press START or SPACE', canvas.width / 2, canvas.height * 0.62);
+        }
+        drawStartScreen();
+    </script>
+</body>
+</html>
